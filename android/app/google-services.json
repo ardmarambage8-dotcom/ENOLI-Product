@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "682776589104",
+    "firebase_url": "https://enoli-product-app-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "enoli-product-app",
+    "storage_bucket": "enoli-product-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:682776589104:android:35401b5a6babc87abe4ef5",
+        "android_client_info": {
+          "package_name": "com.enoli.product"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeqNUWXwHoS9m55HhrY2dbtcvq2C5_OzI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
