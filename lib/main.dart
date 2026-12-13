@@ -160,6 +160,56 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             _drawerItem(3, 'ගෙදර විකිණුම් (Home Sales)', Icons.home),
             _drawerItem(4, 'පොල් වියදම් (Coconuts)', Icons.shopping_bag),
             _drawerItem(5, 'වෙනත් වියදම් (Other Expenses)', Icons.miscellaneous_services),
+            const Divider(color: Color(0xFF1E331E)),
+            ListTile(
+              leading: const Icon(Icons.info_outline, color: Color(0xFF00C853)),
+              title: const Text('About App', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    backgroundColor: const Color(0xFF141C14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: Color(0xFF00C853), width: 1),
+                    ),
+                    title: Row(
+                      children: [
+                        ClipOval(
+                          child: Image.asset('assets/logo.png', width: 40, height: 40, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text('ENOLI PRODUCT', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    content: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('ඉඳිආප්ප ව්‍යාපාරික ගිණුම් කළමනාකරණ ඇප් එක', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                        SizedBox(height: 8),
+                        Text('Version: 1.0.0', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        Text('Client Contact: +94 78 235 3367', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        Divider(color: Color(0xFF1E331E), height: 24),
+                        Text('Developed by', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                        SizedBox(height: 4),
+                        Text('TecPro Software Home', style: TextStyle(color: Color(0xFF00C853), fontWeight: FontWeight.bold, fontSize: 15)),
+                        Text('Aruna Ruwandipa', style: TextStyle(color: Colors.white, fontSize: 13)),
+                        SizedBox(height: 4),
+                        Text('WhatsApp: 0715700312', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('OK', style: TextStyle(color: Color(0xFF00C853))),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
