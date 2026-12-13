@@ -353,7 +353,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.between,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -522,7 +522,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
   final _shopController = TextEditingController();
   final _givenController = TextEditingController();
   final _returnedController = TextEditingController();
-  final _unitPriceController = TextEditingController(text: "15"); // default idiom appa price
+  final _unitPriceController = TextEditingController(text: "15");
   final _paidController = TextEditingController();
 
   @override
@@ -582,7 +582,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _unitPriceController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'එකක මිල (Unit Price รු.)', prefixIcon: Icon(Icons.tag)),
+                              decoration: const InputDecoration(labelText: 'එකක මිල (Unit Price රු.)', prefixIcon: Icon(Icons.tag)),
                               validator: (v) => v!.isEmpty ? 'මිල' : null,
                             ),
                           ),
@@ -591,7 +591,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _paidController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'දුන් මුදල (Paid รු.)', prefixIcon: Icon(Icons.payments)),
+                              decoration: const InputDecoration(labelText: 'දුන් මුදල (Paid රු.)', prefixIcon: Icon(Icons.payments)),
                               validator: (v) => v!.isEmpty ? 'දුන් මුදල' : null,
                             ),
                           ),
