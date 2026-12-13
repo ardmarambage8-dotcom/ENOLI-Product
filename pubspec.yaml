@@ -13,16 +13,23 @@ dependencies:
   firebase_database: ^10.4.0
   intl: ^0.19.0
   shared_preferences: ^2.2.2
-  fl_chart: ^0.66.0 # ආදායම්/වියදම් ප්‍රස්ථාර සඳහා
-  share_plus: ^7.2.1 # වාර්තා Share කිරීමට
+  fl_chart: ^0.66.0
+  share_plus: ^7.2.1
   google_fonts: ^6.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/logo.png"
+  min_sdk_android: 21
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/logo.png # ඇප් එකේ ලෝගෝ එක සඳහා
+    - assets/logo.png
