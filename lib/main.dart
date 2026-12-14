@@ -89,7 +89,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     const OtherExpensesScreen(),
   ];
 
-  final List> _navItems = const [
+  final List _navItems = const [
     {'icon': Icons.dashboard, 'label': 'Home'},
     {'icon': Icons.bakery_dining, 'label': 'පිටි'},
     {'icon': Icons.store, 'label': 'කඩවල්'},
