@@ -18,6 +18,13 @@ void main() async {
   runApp(const EnoliApp());
 }
 
+// Helper: Date normalize ('2026/12/01' -> '2026-12-01') & safe parse for sorting
+DateTime parseSafeDate(dynamic rawDate) {
+  if (rawDate == null) return DateTime(2000);
+  String clean = rawDate.toString().trim().replaceAll('/', '-');
+  return DateTime.tryParse(clean) ?? DateTime(2000);
+}
+
 class EnoliApp extends StatelessWidget {
   const EnoliApp({super.key});
 
@@ -189,7 +196,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       children: [
                         Text('ඉඳිආප්ප ව්‍යාපාරික ගිණුම් කළමනාකරණ ඇප් එක', style: TextStyle(color: Colors.white70, fontSize: 13)),
                         SizedBox(height: 8),
-                        Text('Version: 1.0.0', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        Text('Version: 1.1.0', style: TextStyle(color: Colors.grey, fontSize: 12)),
                         Text('Client Contact: +94 78 235 3367', style: TextStyle(color: Colors.grey, fontSize: 12)),
                         Divider(color: Color(0xFF1E331E), height: 24),
                         Text('Developed by', style: TextStyle(color: Colors.grey, fontSize: 11)),
@@ -235,12 +242,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final String reportText = """
 📊 ENOLI PRODUCT - දෛනික වාර්තාව ($today)
 --------------------------------------
-* ආදායම් සහ වියදම් සාරාංශය:
-• පිටි වියදම: ගණනය වෙමින්...
-• පොල් වියදම: ගණනය වෙමින්...
-• කඩවලින් ආදායම: ගණනය වෙමින්...
-• ගෙදර විකිණුම්: ගණනය වෙමින්...
---------------------------------------
 ENOLI PRODUCT | Idi Appa Business
 Contact: +94 78 235 3367
 """;
@@ -280,38 +281,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       double fExp = 0, cExp = 0, oExp = 0, sInc = 0, hInc = 0, sDue = 0;
 
-      // Flour
       if (data['flour'] != null) {
         (data['flour'] as Map).forEach((k, v) {
           fExp += double.tryParse(v['amount']?.toString() ?? '0') ?? 0;
         });
       }
-      // Coconuts
       if (data['coconuts'] != null) {
         (data['coconuts'] as Map).forEach((k, v) {
           cExp += double.tryParse(v['amount']?.toString() ?? '0') ?? 0;
         });
       }
-      // Other Expenses
       if (data['other_expenses'] != null) {
         (data['other_expenses'] as Map).forEach((k, v) {
           oExp += double.tryParse(v['amount']?.toString() ?? '0') ?? 0;
         });
       }
-      // Shop Deliveries
       if (data['shops'] != null) {
         (data['shops'] as Map).forEach((k, v) {
           sInc += double.tryParse(v['paid_amount']?.toString() ?? '0') ?? 0;
           sDue += double.tryParse(v['due_amount']?.toString() ?? '0') ?? 0;
         });
       }
-      // Home Sales
       if (data['home_sales'] != null) {
         (data['home_sales'] as Map).forEach((k, v) {
           hInc += double.tryParse(v['amount']?.toString() ?? '0') ?? 0;
         });
       }
 
+      if (!mounted) return;
       setState(() {
         flourExpenses = fExp;
         coconutExpenses = cExp;
@@ -506,7 +503,7 @@ class _FlourStockScreenState extends State<FlourStockScreen> {
       final String id = _dbRef.push().key!;
       _dbRef.child(id).set({
         'id': id,
-        'date': _dateController.text,
+        'date': _dateController.text.replaceAll('/', '-'),
         'kg': _kgController.text,
         'amount': _amountController.text,
         'remaining_kg': _remainingKgController.text.isEmpty ? '0' : _remainingKgController.text,
@@ -531,7 +528,7 @@ class _FlourStockScreenState extends State<FlourStockScreen> {
         }
         final Map records = snapshot.data!.snapshot.value as Map;
         final list = records.values.toList();
-        list.sort((a, b) => b['date'].compareTo(a['date']));
+        list.sort((a, b) => parseSafeDate(b['date']).compareTo(parseSafeDate(a['date'])));
 
         return ListView.builder(
           shrinkWrap: true,
@@ -557,7 +554,7 @@ class _FlourStockScreenState extends State<FlourStockScreen> {
   }
 }
 
-// ---------------- SHOPS SCREEN ----------------
+// ---------------- SHOPS SCREEN (BUNDLED + LONG PRESS HISTORY) ----------------
 class ShopDeliveriesScreen extends StatefulWidget {
   const ShopDeliveriesScreen({super.key});
 
@@ -574,6 +571,20 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
   final _returnedController = TextEditingController();
   final _unitPriceController = TextEditingController(text: "15");
   final _paidController = TextEditingController();
+
+  Future<void> _pickDate() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: parseSafeDate(_dateController.text),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+    if (picked != null) {
+      setState(() {
+        _dateController.text = DateFormat('yyyy-MM-dd').format(picked);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -594,13 +605,18 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                     children: [
                       TextFormField(
                         controller: _dateController,
-                        decoration: const InputDecoration(labelText: 'දිනය (Date)', prefixIcon: Icon(Icons.calendar_today)),
+                        readOnly: true,
+                        onTap: _pickDate,
+                        decoration: const InputDecoration(
+                          labelText: 'දිනය (Date - ක්ලික් කර තෝරන්න)',
+                          prefixIcon: Icon(Icons.calendar_today),
+                        ),
                         validator: (v) => v!.isEmpty ? 'දිනය ඇතුළත් කරන්න' : null,
                       ),
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _shopController,
-                        decoration: const InputDecoration(labelText: 'කඩයේ නම / අංකය (Shop Name / No.)', prefixIcon: Icon(Icons.store)),
+                        decoration: const InputDecoration(labelText: 'කඩයේ නම / අංකය (Shop Name)', prefixIcon: Icon(Icons.store)),
                         validator: (v) => v!.isEmpty ? 'කඩයේ නම ඇතුළත් කරන්න' : null,
                       ),
                       const SizedBox(height: 10),
@@ -610,8 +626,8 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _givenController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'දුන්න ගණන (Given)', prefixIcon: Icon(Icons.arrow_upward)),
-                              validator: (v) => v!.isEmpty ? 'ගණන ඇතුළත් කරන්න' : null,
+                              decoration: const InputDecoration(labelText: 'දුන්න ගණන', prefixIcon: Icon(Icons.arrow_upward)),
+                              validator: (v) => v!.isEmpty ? 'ගණන' : null,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -619,7 +635,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _returnedController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'ඉතිරි (Returned)', prefixIcon: Icon(Icons.arrow_downward)),
+                              decoration: const InputDecoration(labelText: 'ඉතිරි', prefixIcon: Icon(Icons.arrow_downward)),
                               validator: (v) => v!.isEmpty ? 'ඉතිරි ගණන' : null,
                             ),
                           ),
@@ -632,7 +648,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _unitPriceController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'එකක මිල (Unit Price රු.)', prefixIcon: Icon(Icons.tag)),
+                              decoration: const InputDecoration(labelText: 'එකක මිල (රු.)', prefixIcon: Icon(Icons.tag)),
                               validator: (v) => v!.isEmpty ? 'මිල' : null,
                             ),
                           ),
@@ -641,7 +657,7 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                             child: TextFormField(
                               controller: _paidController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'දුන් මුදල (Paid රු.)', prefixIcon: Icon(Icons.payments)),
+                              decoration: const InputDecoration(labelText: 'දුන් මුදල (රු.)', prefixIcon: Icon(Icons.payments)),
                               validator: (v) => v!.isEmpty ? 'දුන් මුදල' : null,
                             ),
                           ),
@@ -662,8 +678,17 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('කඩවල පවතින හිඟ මුදල් සහ වාර්තා', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              _buildShopList(),
+              const Text(
+                'කඩවල Bundles (පරණ විස්තර බැලීමට ඔබාගෙන සිටින්න)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Hold / Tap a shop bundle to view full history sorted by date',
+                style: TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              _buildBundledShopList(),
             ],
           ),
         ),
@@ -682,11 +707,14 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
       final double totalValue = sold * unitPrice;
       final double due = totalValue - paid;
 
+      final String cleanDate = _dateController.text.trim().replaceAll('/', '-');
+      final String cleanShop = _shopController.text.trim();
+
       final String id = _dbRef.push().key!;
       _dbRef.child(id).set({
         'id': id,
-        'date': _dateController.text,
-        'shop_name': _shopController.text,
+        'date': cleanDate,
+        'shop_name': cleanShop,
         'given_qty': given.toInt(),
         'returned_qty': returned.toInt(),
         'sold_qty': sold.toInt(),
@@ -704,7 +732,8 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
     }
   }
 
-  Widget _buildShopList() {
+  // Group records by shop name into Bundles
+  Widget _buildBundledShopList() {
     return StreamBuilder(
       stream: _dbRef.onValue,
       builder: (context, snapshot) {
@@ -714,34 +743,194 @@ class _ShopDeliveriesScreenState extends State<ShopDeliveriesScreen> {
             child: Text('තවම දත්ත ඇතුළත් කර නැත'),
           );
         }
+
         final Map records = snapshot.data!.snapshot.value as Map;
-        final list = records.values.toList();
-        list.sort((a, b) => b['date'].compareTo(a['date']));
+        final Map<String, List> grouped = {};
+
+        records.forEach((key, value) {
+          final Map item = Map.from(value as Map);
+          final String shopName = (item['shop_name'] ?? 'Unknown').toString().trim();
+          grouped.putIfAbsent(shopName, () => []);
+          grouped[shopName]!.add(item);
+        });
+
+        // Sort entries inside each bundle by date descending (newest first)
+        grouped.forEach((shopName, items) {
+          items.sort((a, b) => parseSafeDate(b['date']).compareTo(parseSafeDate(a['date'])));
+        });
+
+        // Sort bundles by latest delivery date descending
+        final shopNames = grouped.keys.toList();
+        shopNames.sort((a, b) {
+          final latestA = parseSafeDate(grouped[a]!.first['date']);
+          final latestB = parseSafeDate(grouped[b]!.first['date']);
+          return latestB.compareTo(latestA);
+        });
 
         return ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: list.length,
+          itemCount: shopNames.length,
           itemBuilder: (context, i) {
-            final item = list[i];
-            final double due = double.tryParse(item['due_amount']?.toString() ?? '0') ?? 0;
+            final String shopName = shopNames[i];
+            final List items = grouped[shopName]!;
+
+            int totalSold = 0;
+            double totalPaid = 0;
+            double totalDue = 0;
+            for (final item in items) {
+              totalSold += int.tryParse(item['sold_qty']?.toString() ?? '0') ?? 0;
+              totalPaid += double.tryParse(item['paid_amount']?.toString() ?? '0') ?? 0;
+              totalDue += double.tryParse(item['due_amount']?.toString() ?? '0') ?? 0;
+            }
+            final String latestDate = items.first['date'].toString().replaceAll('/', '-');
+
             return Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
-              child: ListTile(
-                title: Text('${item['shop_name']} (${item['date']})'),
-                subtitle: Text('දුන්න: ${item['given_qty']} | ඉතිරි: ${item['returned_qty']} | විකුණූ: ${item['sold_qty']} \nගෙවා ඇත: රු. ${item['paid_amount']}'),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text('හිඟ: රු. ${due.toStringAsFixed(0)}', style: TextStyle(color: due > 0 ? Colors.amberAccent : Colors.greenAccent, fontWeight: FontWeight.bold)),
-                    IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
-                      onPressed: () => _dbRef.child(item['id']).remove(),
-                    ),
-                  ],
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onLongPress: () => _showShopHistoryModal(shopName, items),
+                onTap: () => _showShopHistoryModal(shopName, items),
+                child: Padding(
+                  padding: const EdgeInsets.all(14.0),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: Color(0xFF1E331E),
+                        child: Icon(Icons.store, color: Color(0xFF00C853)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$shopName  (${items.length} වාර්තා)',
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'අවසන් දිනය: $latestDate',
+                              style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                            ),
+                            Text(
+                              'මුළු විකුණූ: $totalSold | ගෙවා ඇත: රු. ${totalPaid.toStringAsFixed(0)}',
+                              style: const TextStyle(fontSize: 12, color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'හිඟ: රු. ${totalDue.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: totalDue > 0 ? Colors.amberAccent : const Color(0xFF00C853),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Icon(Icons.history, color: Colors.grey, size: 18),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Modal sheet showing all sorted past records for the selected shop
+  void _showShopHistoryModal(String shopName, List items) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0E160E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.92,
+          minChildSize: 0.4,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.grey[600], borderRadius: BorderRadius.circular(4)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$shopName - පරණ විස්තර',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF00C853)),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Color(0xFF1E331E), height: 1),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.all(12),
+                    itemCount: items.length,
+                    itemBuilder: (context, i) {
+                      final item = items[i];
+                      final double due = double.tryParse(item['due_amount']?.toString() ?? '0') ?? 0;
+                      final String displayDate = item['date'].toString().replaceAll('/', '-');
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        child: ListTile(
+                          title: Text(
+                            displayDate,
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          subtitle: Text(
+                            'දුන්න: ${item['given_qty']} | ඉතිරි: ${item['returned_qty']} | විකුණූ: ${item['sold_qty']}\nගෙවා ඇත: රු. ${item['paid_amount']}',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'හිඟ: රු. ${due.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  color: due > 0 ? Colors.amberAccent : const Color(0xFF00C853),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
+                                onPressed: () {
+                                  _dbRef.child(item['id']).remove();
+                                  Navigator.pop(context);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -830,7 +1019,7 @@ class _HomeSalesScreenState extends State<HomeSalesScreen> {
       final String id = _dbRef.push().key!;
       _dbRef.child(id).set({
         'id': id,
-        'date': _dateController.text,
+        'date': _dateController.text.replaceAll('/', '-'),
         'qty': _qtyController.text,
         'amount': _amountController.text,
       }).then((_) {
@@ -850,7 +1039,7 @@ class _HomeSalesScreenState extends State<HomeSalesScreen> {
         }
         final Map records = snapshot.data!.snapshot.value as Map;
         final list = records.values.toList();
-        list.sort((a, b) => b['date'].compareTo(a['date']));
+        list.sort((a, b) => parseSafeDate(b['date']).compareTo(parseSafeDate(a['date'])));
 
         return ListView.builder(
           shrinkWrap: true,
@@ -963,7 +1152,7 @@ class _CoconutExpensesScreenState extends State<CoconutExpensesScreen> {
       final String id = _dbRef.push().key!;
       _dbRef.child(id).set({
         'id': id,
-        'date': _dateController.text,
+        'date': _dateController.text.replaceAll('/', '-'),
         'qty_bought': _qtyBoughtController.text,
         'amount': _amountController.text,
         'used_per_day': _usedPerDayController.text.isEmpty ? '0' : _usedPerDayController.text,
@@ -985,7 +1174,7 @@ class _CoconutExpensesScreenState extends State<CoconutExpensesScreen> {
         }
         final Map records = snapshot.data!.snapshot.value as Map;
         final list = records.values.toList();
-        list.sort((a, b) => b['date'].compareTo(a['date']));
+        list.sort((a, b) => parseSafeDate(b['date']).compareTo(parseSafeDate(a['date'])));
 
         return ListView.builder(
           shrinkWrap: true,
@@ -1090,7 +1279,7 @@ class _OtherExpensesScreenState extends State<OtherExpensesScreen> {
       final String id = _dbRef.push().key!;
       _dbRef.child(id).set({
         'id': id,
-        'date': _dateController.text,
+        'date': _dateController.text.replaceAll('/', '-'),
         'item_name': _itemController.text,
         'amount': _amountController.text,
       }).then((_) {
@@ -1110,7 +1299,7 @@ class _OtherExpensesScreenState extends State<OtherExpensesScreen> {
         }
         final Map records = snapshot.data!.snapshot.value as Map;
         final list = records.values.toList();
-        list.sort((a, b) => b['date'].compareTo(a['date']));
+        list.sort((a, b) => parseSafeDate(b['date']).compareTo(parseSafeDate(a['date'])));
 
         return ListView.builder(
           shrinkWrap: true,
